@@ -1,6 +1,4 @@
-#define Player HeaderPlayer
-#include "Players_data.h"
-#undef Player
+#include "player_analyzer.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -9,57 +7,15 @@
 #include <limits.h>
 #include <math.h>
 
-#define MAX_NAME_LENGTH 50
-#define TEAM_COUNT 10
-#define MAX_PLAYERS_PER_TEAM 50
-#define NO_LIMIT 1000000000
-#define LINE "-------------------------------------------------------------------------------------------------------------\n"
+#define Player HeaderPlayer
+#include "Players_data.h"
+#undef Player
 
-typedef enum { BATSMAN = 1, BOWLER = 2, ALL_ROUNDER = 3 } Role;
-
-typedef struct {
-    int playerId;
-    char name[MAX_NAME_LENGTH + 1];
-    char teamName[MAX_NAME_LENGTH + 1];
-    Role role;
-    int totalRuns;
-    float battingAverage;
-    float strikeRate;
-    int wickets;
-    float economyRate;
-    float performanceIndex;
-} Player;
-
-typedef struct PlayerNode {
-    Player data;
-    struct PlayerNode *next;
-} PlayerNode;
-
-typedef struct SortedNode {
-    PlayerNode *player;
-    struct SortedNode *next;
-} SortedNode;
-
-typedef struct {
-    int teamId;
-    char name[MAX_NAME_LENGTH + 1];
-    int totalPlayers;
-    float averageBattingStrikeRate;
-
-    PlayerNode *players;
-    PlayerNode *playersTail;
-    SortedNode *roleHeads[4];
-} Team;
-
-
-typedef struct OutputNode {
-    Player *player;
-    struct OutputNode *next;
-} OutputNode;
+#define LINE "-------------------------------------------------------------------------------------------------------------\\n"
 
 static Team teamList[TEAM_COUNT];
 
-const char *roleName(Role role) {
+static const char *roleName(Role role) {
     switch (role) {
         case BATSMAN: return "Batsman";
         case BOWLER: return "Bowler";
@@ -68,14 +24,14 @@ const char *roleName(Role role) {
     }
 }
 
-void clearInputLine(void) {
+static void clearInputLine(void) {
     int ch;
     while ((ch = getchar()) != '\n' && ch != EOF) {
         /* Discard remaining characters. */
     }
 }
 
-int readInt(const char *prompt, int *value, int min, int max) {
+static int readInt(const char *prompt, int *value, int min, int max) {
     char input[128];
     char *endPointer;
     long parsedValue;
@@ -112,7 +68,7 @@ int readInt(const char *prompt, int *value, int min, int max) {
     return 1;
 }
 
-int readFloat(const char *prompt, float *value) {
+static int readFloat(const char *prompt, float *value) {
     char input[128];
     char *endPointer;
     float parsedValue;
@@ -142,7 +98,7 @@ int readFloat(const char *prompt, float *value) {
     return 1;
 }
 
-Role readRole(void) {
+static Role readRole(void) {
     int choice;
 
     while (!readInt("Role (1-Batsman, 2-Bowler, 3-All-rounder): ", &choice, BATSMAN, ALL_ROUNDER)) {
@@ -150,7 +106,7 @@ Role readRole(void) {
     return (Role)choice;
 }
 
-void readLine(char *destination, int size) {
+static void readLine(char *destination, int size) {
     if (fgets(destination, size, stdin) != NULL) {
         size_t length = strlen(destination);
 
@@ -164,7 +120,7 @@ void readLine(char *destination, int size) {
     }
 }
 
-float calculatePerformanceIndex(const Player *player) {
+static float calculatePerformanceIndex(const Player *player) {
     float battingScore = (player->battingAverage * player->strikeRate) / 100.0f;
 
     if(player->role == BATSMAN) {
@@ -178,7 +134,7 @@ float calculatePerformanceIndex(const Player *player) {
 }
 
 
-void updateTeamStatistics(Team *team) {
+static void updateTeamStatistics(Team *team) {
     PlayerNode *current = team->players;
     float strikeRateTotal = 0.0f;
     int battingPlayerCount = 0;
@@ -203,7 +159,7 @@ void updateTeamStatistics(Team *team) {
 }
 
 
-Team *searchTeamById(int teamId) {
+static Team *searchTeamById(int teamId) {
     int low = 0, high = TEAM_COUNT - 1;
 
     while (low <= high) {
@@ -221,7 +177,7 @@ Team *searchTeamById(int teamId) {
     return NULL;
 }
 
-Team *readTeam(void) {
+static Team *readTeam(void) {
     int teamId;
     Team *team;
 
@@ -236,7 +192,7 @@ Team *readTeam(void) {
     return team;
 }
 
-int playerIdExists(int playerId) {
+static int playerIdExists(int playerId) {
     int teamIndex;
     for(teamIndex = 0; teamIndex < TEAM_COUNT; teamIndex++) {
         PlayerNode *current = teamList[teamIndex].players;
@@ -251,7 +207,7 @@ int playerIdExists(int playerId) {
 }
 
 
-int insertPlayer(Team *team, const Player *player) {
+static int insertPlayer(Team *team, const Player *player) {
     PlayerNode *newPlayer;
     SortedNode *newSortedNode;
     SortedNode **roleHead;
@@ -353,7 +309,7 @@ int initializeTeams(void) {
 }
 
 
-void printPlayerHeader(int includeTeam) {
+static void printPlayerHeader(int includeTeam) {
     printf(LINE);
 
     if (includeTeam) {
@@ -367,7 +323,7 @@ void printPlayerHeader(int includeTeam) {
     printf(LINE);
 }
 
-void printPlayer(const Player *player, int includeTeam) {
+static void printPlayer(const Player *player, int includeTeam) {
     printf("%-6d %-25.25s ", player->playerId, player->name);
 
     if (includeTeam) {
@@ -470,7 +426,7 @@ void displayTopKPlayers(void) {
     printf("Players displayed: %d\n", displayed);
 }
 
-OutputNode *mergeTwoLists(OutputNode *first, OutputNode *second) {
+static OutputNode *mergeTwoLists(OutputNode *first, OutputNode *second) {
     OutputNode dummy;
     OutputNode *tail = &dummy;
     dummy.next = NULL;
@@ -489,7 +445,7 @@ OutputNode *mergeTwoLists(OutputNode *first, OutputNode *second) {
     return dummy.next;
 }
 
-OutputNode *mergeTeamLists(OutputNode *listArray[], int left, int right) {
+static OutputNode *mergeTeamLists(OutputNode *listArray[], int left, int right) {
     int middle;
     OutputNode *first;
     OutputNode *second;
@@ -504,7 +460,7 @@ OutputNode *mergeTeamLists(OutputNode *listArray[], int left, int right) {
     return mergeTwoLists(first, second);
 }
 
-void freeOutputList(OutputNode *head) {
+static void freeOutputList(OutputNode *head) {
     while (head != NULL) {
         OutputNode *temporary = head;
         head = head->next;
@@ -512,7 +468,7 @@ void freeOutputList(OutputNode *head) {
     }
 }
 
-int copyRoleList(SortedNode *source, OutputNode **copiedHead) {
+static int copyRoleList(SortedNode *source, OutputNode **copiedHead) {
     OutputNode *head = NULL;
     OutputNode *tail = NULL;
     *copiedHead = NULL;
