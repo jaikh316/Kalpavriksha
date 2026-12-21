@@ -104,8 +104,7 @@ int insert(Buffer *buffer, int value) {
 int removeElement(Buffer *buffer, int *value) {
     pthread_mutex_lock(&buffer->mutex);
 
-    while (buffer->count == 0 &&
-           buffer->producers_finished < buffer->total_producers) {
+    while (buffer->count == 0 && buffer->producers_finished < buffer->total_producers) {
         pthread_cond_wait(&buffer->not_empty, &buffer->mutex);
     }
 
@@ -129,20 +128,14 @@ int removeElement(Buffer *buffer, int *value) {
 void *produce(void *arg) {
     ProducerArgs *producer = (ProducerArgs *)arg;
 
-    for (int index = producer->start_index;
-         index < producer->end_index;
-         index++) {
-
+    for (int index = producer->start_index; index < producer->end_index; index++) {
         insert(producer->buffer, producer->values[index]);
     }
 
     pthread_mutex_lock(&producer->buffer->mutex);
-
     producer->buffer->producers_finished++;
 
-    if (producer->buffer->producers_finished ==
-        producer->buffer->total_producers) {
-
+    if (producer->buffer->producers_finished == producer->buffer->total_producers) {
         pthread_cond_broadcast(&producer->buffer->not_empty);
     }
 
@@ -275,22 +268,18 @@ int main(void) {
             fprintf(stderr, "Consumer thread creation failed.\n");
             goto cleanup;
         }
-
         created_consumers++;
     }
 
     for (int index = 0; index < number_of_producers; index++) {
-
         int assigned_elements = base_elements;
-
         if (index < extra_elements) {
             assigned_elements++;
         }
 
         producer_args[index].values = values;
         producer_args[index].start_index = current_index;
-        producer_args[index].end_index =
-            current_index + assigned_elements;
+        producer_args[index].end_index = current_index + assigned_elements;
         producer_args[index].buffer = &buffer;
 
         current_index += assigned_elements;
@@ -304,9 +293,7 @@ int main(void) {
 
         if (error != 0) {
             fprintf(stderr, "Producer thread creation failed.\n");
-
             pthread_mutex_lock(&buffer.mutex);
-
             buffer.total_producers = created_producers;
 
             if (created_producers == 0 ||
@@ -315,10 +302,8 @@ int main(void) {
             }
 
             pthread_mutex_unlock(&buffer.mutex);
-
             goto cleanup;
         }
-
         created_producers++;
     }
 
@@ -340,11 +325,6 @@ cleanup:
             /* Already joined or joined during cleanup. */
         }
     }
-
-    /*
-       Consumer threads must be joined before destroying
-       shared synchronization resources.
-    */
 
     if (created_producers > 0) {
         /* All created producers have completed. */
